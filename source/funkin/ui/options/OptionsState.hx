@@ -17,6 +17,7 @@ import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.MusicBeatState;
 import funkin.graphics.shaders.HSVShader;
 import funkin.input.Controls;
+import flixel.text.FlxText;
 #if FEATURE_NEWGROUNDS
 import funkin.api.newgrounds.NewgroundsClient;
 #end
@@ -31,11 +32,12 @@ import funkin.mobile.util.InAppPurchasesUtil;
 #end
 import flixel.util.FlxColor;
 
-/**
- * The main options menu
- * It mainly is controlled via the "optionsCodex" object,
- * which handles paging and going to the different submenus
- */
+
+
+var OptionsItems:Array<String> = ['Preferences', 'Offsets','Controls','Newgrounds','SaveData'];
+
+var Fuckery:FlxTypedGroup<FlxSprite>;
+
 class OptionsState extends MusicBeatState
 {
   /**
@@ -69,37 +71,14 @@ class OptionsState extends MusicBeatState
     optionsCodex = new Codex<OptionsMenuPageName>(Options);
     add(optionsCodex);
 
-    var options:OptionsMenu = optionsCodex.addPage(Options, new OptionsMenu());
-    var preferences:PreferencesMenu = optionsCodex.addPage(Preferences, new PreferencesMenu());
-    var controls:ControlsMenu = optionsCodex.addPage(Controls, new ControlsMenu());
-    #if FEATURE_LAG_ADJUSTMENT
-    var offsets:OffsetMenu = optionsCodex.addPage(Offsets, new OffsetMenu());
-    #end
-    var saveData:SaveDataMenu = optionsCodex.addPage(SaveData, new SaveDataMenu());
+    Fuckery = new FlxTypedGroup();
+	  add(Fuckery);
 
-    options.addSaveDataOptionsItem(saveData);
-    options.addExitItem();
-
-    if (options.hasMultipleOptions())
+    for (i=>opItms in OptionsItems)
     {
-      options.onExit.add(exitToMainMenu);
-      controls.onExit.add(exitControls);
-      preferences.onExit.add(optionsCodex.switchPage.bind(Options));
-      #if FEATURE_LAG_ADJUSTMENT
-      offsets.onExit.add(exitOffsets);
-      #end
-      saveData.onExit.add(optionsCodex.switchPage.bind(Options));
-    }
-    else
-    {
-      // No need to show Options page
-      #if mobile
-      preferences.onExit.add(exitToMainMenu);
-      optionsCodex.setPage(Preferences);
-      #else
-      controls.onExit.add(exitToMainMenu);
-      optionsCodex.setPage(Controls);
-      #end
+      var MenOptions:FlxText = new FlxText(500 + i * 0 , 150 + i * 100, FlxG.width - 32, opItms, 50);
+      MenOptions.scrollFactor.set();
+      Fuckery.add(MenOptions);
     }
 
     super.create();
@@ -107,6 +86,15 @@ class OptionsState extends MusicBeatState
     addHitbox();
     hitbox.visible = false;
     #end
+  }
+
+
+  override function update(elapsed:Float)
+  {
+      if (FlxG.keys.justPressed.ESCAPE)
+	    {
+			  FlxG.switchState(() -> new MainMenuState());
+      }
   }
 
   function exitOffsets():Void

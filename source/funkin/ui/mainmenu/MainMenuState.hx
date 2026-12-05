@@ -99,16 +99,6 @@ class MainMenuState extends MusicBeatState
     transIn = FlxTransitionableState.defaultTransIn;
     transOut = FlxTransitionableState.defaultTransOut;
 
-    #if FEATURE_MOBILE_IAP
-    trace("hasInitialized: " + InAppPurchasesUtil.hasInitialized);
-    if (InAppPurchasesUtil.hasInitialized) Preferences.noAds = InAppPurchasesUtil.isPurchased(InAppPurchasesUtil.UPGRADE_PRODUCT_ID);
-    // If the user is faster than their shit wifi, it gets the saved noAds instead.
-    hasUpgraded = Preferences.noAds;
-    #else
-    // just to make sure its never accidentally turned off
-    hasUpgraded = true;
-    #end
-
     if (!overrideMusic) playMenuMusic();
 
     // We want the state to always be able to begin with being able to accept inputs and show the anims of the menu items.
@@ -188,28 +178,7 @@ class MainMenuState extends MusicBeatState
       }));
     });
 
-    if (hasUpgraded)
-    {
-      #if FEATURE_OPEN_URL
-      // In order to prevent popup blockers from triggering,
-      // we need to open the link as an immediate result of a keypress event,
-      // so we can't wait for the flicker animation to complete.
-      var hasPopupBlocker:Bool = #if web true #else false #end;
-      createMenuItem('merch', 'mainmenu/merch', selectMerch, hasPopupBlocker);
-      #end
-    }
-    else
-    {
-      add(upgradeSparkles);
 
-      createMenuItem('upgrade', 'mainmenu/upgrade', function()
-      {
-        #if FEATURE_MOBILE_IAP
-        InAppPurchasesUtil.purchase(InAppPurchasesUtil.UPGRADE_PRODUCT_ID, FlxG.resetState);
-        uiStateMachine.transition(Idle);
-        #end
-      });
-    }
 
     if (#if mobile ControlsHandler.usingExternalInputDevice #else true #end)
     {
@@ -241,20 +210,6 @@ class MainMenuState extends MusicBeatState
 
     menuItems.selectItem(rememberedSelectedIndex);
 
-    if (!hasUpgraded)
-    {
-      // the upgrade item
-      var targetItem = menuItems.members[2];
-      for (_ in 0...8)
-      {
-        var sparkle:UpgradeSparkle = new UpgradeSparkle(targetItem.x - (targetItem.width / 2), targetItem.y - (targetItem.height / 2), targetItem.width,
-          targetItem.height, FlxG.random.bool(80));
-        upgradeSparkles.add(sparkle);
-
-        sparkle.scrollFactor.x = 0.0;
-        sparkle.scrollFactor.y = 0.4;
-      }
-
       subStateClosed.add(_ ->
       {
         for (i in 0...upgradeSparkles.length)
@@ -264,10 +219,6 @@ class MainMenuState extends MusicBeatState
       });
     }
 
-    resetCamStuff();
-
-    // reset camera when debug menu is closed
-    subStateClosed.add(_ -> resetCamStuff(false));
 
     subStateOpened.add((sub:FlxSubState) ->
     {
@@ -407,13 +358,6 @@ class MainMenuState extends MusicBeatState
     WindowUtil.openURL(Constants.URL_ITCH);
   }
 
-  function selectMerch()
-  {
-    Referral.doMerchReferral();
-    uiStateMachine.transition(Idle);
-  }
-  #end
-
   public function openPrompt(prompt:Prompt, onClose:Void->Void):Void
   {
     uiStateMachine.transition(Interacting);
@@ -532,71 +476,6 @@ class MainMenuState extends MusicBeatState
       FlxG.switchState(() -> new funkin.ui.charSelect.CharacterUnlockState('pico'));
     }
 
-    if (InputUtil.allPressedWithDebounce([CONTROL, ALT, SHIFT, W]))
-    {
-      FunkinSound.playOnce(Paths.sound('confirmMenu'));
-      // Give the user a score of 1 point on Weekend 1 story mode (Easy difficulty).
-      // This makes the level count as cleared and displays the songs in Freeplay.
-      funkin.save.Save.instance.setLevelScore('weekend1', 'easy', {
-        score: 1,
-        tallies: {
-          sick: 0,
-          good: 0,
-          bad: 0,
-          shit: 0,
-          missed: 0,
-          combo: 0,
-          maxCombo: 0,
-          totalNotesHit: 0,
-          totalNotes: 0,
-        }
-      });
-    }
-
-    if (InputUtil.allPressedWithDebounce([CONTROL, ALT, SHIFT, M]))
-    {
-      FunkinSound.playOnce(Paths.sound('confirmMenu'));
-      // Give the user a score of 0 points on Weekend 1 story mode (all difficulties).
-      // This makes the level count as uncleared and no longer displays the songs in Freeplay.
-      for (diff in ['easy', 'normal', 'hard'])
-      {
-        funkin.save.Save.instance.setLevelScore('weekend1', diff, {
-          score: 0,
-          tallies: {
-            sick: 0,
-            good: 0,
-            bad: 0,
-            shit: 0,
-            missed: 0,
-            combo: 0,
-            maxCombo: 0,
-            totalNotesHit: 0,
-            totalNotes: 0,
-          }
-        });
-      }
-    }
-
-    if (InputUtil.allPressedWithDebounce([CONTROL, ALT, SHIFT, R]))
-    {
-      // Give the user a hypothetical overridden score,
-      // and see if we can maintain that golden P rank.
-      funkin.save.Save.instance.setSongScore('tutorial', 'easy', {
-        score: 1234567,
-        tallies: {
-          sick: 0,
-          good: 0,
-          bad: 0,
-          shit: 1,
-          missed: 0,
-          combo: 0,
-          maxCombo: 0,
-          totalNotesHit: 1,
-          totalNotes: 10,
-        }
-      });
-    }
-
     if (InputUtil.allPressedWithDebounce([CONTROL, ALT, SHIFT, N]))
     {
       @:privateAccess
@@ -629,4 +508,3 @@ class MainMenuState extends MusicBeatState
 
     FlxG.switchState(() -> new TitleState());
   }
-}
